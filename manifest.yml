@@ -1,0 +1,121 @@
+# ShipSignal — release-readiness scoring for Jira projects.
+# app.id below is the real registered app id (forge register, 28 Nov 2026).
+modules:
+  jira:dashboardGadget:
+    - key: shipsignal-gadget
+      title: ShipSignal Release Readiness
+      description: >-
+        Live release-readiness score for a Jira project, computed from open
+        blockers, critical issues, overdue work, and stale in-progress items.
+      thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: gadget
+      resolver:
+        function: resolver
+      edit:
+        resource: gadget
+  jira:issuePanel:
+    - key: shipsignal-issue-panel
+      title: ShipSignal
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: panel
+      resolver:
+        function: resolver
+  rovo:mcp:
+    - key: shipsignal-mcp
+      name: ShipSignal MCP
+      tools:
+        - get-release-readiness
+        - list-stale-issues
+        - list-blockers
+  action:
+    - key: get-release-readiness
+      name: Get release readiness
+      function: mcp-get-readiness
+      actionVerb: GET
+      description: >
+        Computes a release-readiness score (0-100) for a Jira project from live
+        issue data: open blockers, critical issues, overdue issues, and stale
+        in-progress issues. Use when a user asks whether a project or release
+        is ready to ship.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example ENG.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional fix version name to scope the score to one release, for
+            example 2.4.0.
+        staleDays:
+          title: Stale threshold (days)
+          type: number
+          required: false
+          description: In-progress issues not updated for more than this many days count
+            as stale. Defaults to 7.
+    - key: list-stale-issues
+      name: List stale issues
+      function: mcp-list-stale-issues
+      actionVerb: GET
+      description: >
+        Lists in-progress Jira issues in a project that have not been updated
+        for more than a threshold number of days. Use this when a user asks
+        which work has gone quiet or what is stuck in progress.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example ENG.
+        staleDays:
+          title: Stale threshold (days)
+          type: number
+          required: false
+          description: In-progress issues not updated for more than this many days count
+            as stale. Defaults to 7.
+    - key: list-blockers
+      name: List blockers
+      function: mcp-list-blockers
+      actionVerb: GET
+      description: >
+        Lists the open blockers in a Jira project. A blocker is an issue of type
+        Blocker, an issue labelled "blocker", or an issue with an open "is
+        blocked by" link. Use this when a user asks what is blocking a release.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example ENG.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: mcp-get-readiness
+      handler: mcp.getReleaseReadiness
+    - key: mcp-list-stale-issues
+      handler: mcp.listStaleIssues
+    - key: mcp-list-blockers
+      handler: mcp.listBlockers
+resources:
+  - key: gadget
+    path: static/gadget/build
+  - key: panel
+    path: static/panel/build
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/a1b0b622-8c52-4c45-8fae-1efc1a438b8c
+  rovo:
+    tag: shipsig
+    description: Release-readiness scoring for Jira projects
+    keywords:
+      - release-readiness
+      - blockers
+      - stale-issues
